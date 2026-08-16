@@ -6,7 +6,8 @@
 
 ## 1. What we're building and why it will work
 
-An open-source library — working name **`agent-hooks`** — that lets a user define lifecycle hooks
+An open-source library — **Utah** (**U**niversal **T**ransferable **A**gent **H**ooks; CLI: `utah`,
+npm: `@joenandez/utah`, repo: `github.com/joenandez/utah`) — that lets a user define lifecycle hooks
 **once**, in Claude Code's exact hooks format, and have them run with normalized semantics across
 nine harnesses: Claude Code, Codex CLI, Pi, Grok Build, Hermes, DeepSeek Harness (dsh), Devin
 CLI, OpenCode, and Prime Agent. Subspace consumes it to make memory work everywhere (SessionStart
@@ -88,10 +89,10 @@ produces a structured warning in the dispatcher log and, where possible, a `syst
 ### 2.3 Install experience
 
 ```
-npx agent-hooks install            # detect installed harnesses, install shims for all
-npx agent-hooks install --agent codex,opencode
-npx agent-hooks doctor             # verify shims, versions, trust status; print capability matrix
-npx agent-hooks exec --agent <a> --event <E>   # the dispatcher (called by shims, not humans)
+npx utah install            # detect installed harnesses, install shims for all
+npx utah install --agent codex,opencode
+npx utah doctor             # verify shims, versions, trust status; print capability matrix
+npx utah exec --agent <a> --event <E>   # the dispatcher (called by shims, not humans)
 ```
 
 `install` is idempotent, additive (never clobbers user hooks in native configs — it appends
@@ -215,9 +216,8 @@ knowledge base, §6).
    Devin precedence, Hermes CLI-mode shell hooks, Claude plugin packaging). Each answer becomes
    a recorded fixture in `testkit/` — the spike's deliverable is *captured real payloads*, not
    just notes.
-5. Decisions locked: final library name (npm availability check), license (MIT proposed),
-   dedicated repo (this plan assumes a new `subspace/agent-hooks` public repo; the current
-   `subspace` repo is a release-artifacts repo and the wrong home for an OSS library).
+5. Repo bootstrap: create public `github.com/joenandez/utah` (MIT), reserve the npm name,
+   move these two docs there as the founding documents.
 
 ### Phase 1 — SessionStart, end to end, hardened (~2–3 weeks)
 
@@ -243,8 +243,12 @@ session boot).
    detecting stale shims after harness upgrades.
 4. **Subspace pilot**: Subspace memory's session-start injection running on at least Claude
    Code + Codex + OpenCode via the library in a real workflow.
-5. Exit criteria: e2e green on all 9 (or explicitly waived with a documented degradation),
-   coverage ≥90% overall / ≥95% core, docs for SessionStart published, `v0.1.0` released.
+5. Exit criteria (**all harnesses required — no waivers**): e2e green on all nine harnesses
+   (Devin = Devin CLI; cloud Devin's documented API/playbook workaround stands in for it and
+   Grok/Hermes may pass via their *documented* degradation assertions, but every harness must
+   have a passing, evidence-producing e2e job), coverage ≥90% overall / ≥95% core, docs for
+   SessionStart published, `v0.1.0` released. The full goal prompt with verification criteria:
+   [goal-prompt.md](./goal-prompt.md).
 
 ### Phase 2 — UserPromptSubmit + Stop (~2 weeks)
 
@@ -348,7 +352,7 @@ snapshot ─▶ diff ─▶ triage ─▶ patch ─▶ validate ─▶ adversari
 - Subspace memory ships a single hook script (`subspace-memory hook`) speaking the Claude
   contract; `.agents/hooks.json` registers it for SessionStart (Phase 1: inject memory context),
   then UserPromptSubmit (retrieval per prompt) and Stop/PostToolUse (capture) in Phases 2–3.
-- Subspace's installer just shells out to `agent-hooks install` — harness detection, shims, and
+- Subspace's installer just shells out to `utah install` — harness detection, shims, and
   degradation messaging come free.
 - Cloud Devin: Subspace uses the documented workaround (Devin API session-create prompt +
   knowledge entries), outside the hooks runtime.
@@ -362,17 +366,25 @@ snapshot ─▶ diff ─▶ triage ─▶ patch ─▶ validate ─▶ adversari
 | A harness objects to shim-in-native-config | Shims are clearly marked, additive, uninstallable; prefer upstream contribution where offered (dsh bridge, OpenCode issue #12472) |
 | Claude Code adds/changes contract (it's the spec source) | Weekly changelog watch; spec versioning decouples us — we track deliberately, not automatically |
 | rulesync or the Agent Plugins TSC absorbs the space | Publish the spec early and contribute it — being the reference implementation is the win either way |
-| E2E cost/flakiness across 9 harnesses × API keys | Cheapest models, transcript-inspection over model-echo where possible, pinned-version PR lane vs latest-version weekly lane, per-harness waivable status |
+| E2E cost/flakiness across 9 harnesses × API keys | Cheapest models, transcript-inspection over model-echo where possible, pinned-version PR lane vs latest-version weekly lane; all harnesses are release-blocking (locked decision), so flaky jobs get retries + quarantine-with-issue rather than waivers |
 | In-process adapters (OpenCode/Pi/Prime) crash the host | Adapters are try/catch-total, spawn user hooks out of process, and fail open (log + continue) unless the user opts into fail-closed |
 
-## 9. Decisions needed from the team
+## 9. Decisions
 
-1. **Name** (npm + domain availability): `agent-hooks` is likely taken (1Password/weykon use it);
-   candidates: `hooks.json` branding + scoped `@subspace/agent-hooks`, or a distinct name
-   (`omnihook`, `anyhook`, `hookspec`). Blocking for Phase 0 item 5 only.
-2. **Repo home**: new public repo (recommended) vs this one.
-3. **License**: MIT (recommended, matches ecosystem) vs Apache-2.0 (patent grant).
-4. **Tier-1 harnesses for the Subspace memory launch** (proposal: Claude Code, Codex, OpenCode)
-   — determines which e2e failures block a release vs are waivable early on.
+Locked 2026-08-16:
+
+1. **Name**: **Utah** — Universal **Transferable** Agent Hooks (the "T" expansion is
+   provisional-recommended; alternatives considered: Tested, Trusted, Tactical). CLI `utah`,
+   npm `@joenandez/utah`.
+2. **Repo home**: new public repo under the `joenandez` GitHub profile: `joenandez/utah`.
+3. **License**: MIT.
+4. **Initial release scope**: **all nine harnesses** — Claude Code, Codex, Pi, Grok Build,
+   Hermes, DeepSeek harness (dsh), Devin (CLI), OpenCode, Prime Agent. No waivable tier;
+   every harness must have a passing, evidence-producing e2e job (documented degradations
+   count as their own assertions, not as skips).
+
+Still open:
+
 5. **Sentinel agent pairing** (proposal: Claude authors / Codex reviews) and where the weekly
    digest goes.
+6. Confirm the "T" expansion (Transferable recommended).
